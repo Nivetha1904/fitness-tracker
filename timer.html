@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitTrack - Timer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script type="module">
+    import { sidebarCSS, renderSidebar } from './js/sidebar.js';
+    const style = document.createElement('style');
+    style.textContent = sidebarCSS + `
+      .timer-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+      .timer-main{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:40px;text-align:center;}
+      .big-circle{width:220px;height:220px;border-radius:50%;border:4px solid #7b2fff30;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;position:relative;background:#0a0a0f;}
+      .big-circle.running{border-color:var(--primary);box-shadow:0 0 40px #7b2fff40;animation:glow 1.5s infinite;}
+      .big-circle.done{border-color:var(--success);box-shadow:0 0 40px #00e67640;}
+      @keyframes glow{0%,100%{box-shadow:0 0 20px #7b2fff30;}50%{box-shadow:0 0 50px #7b2fff60;}}
+      .timer-time{font-size:3.5rem;font-weight:700;color:white;letter-spacing:2px;}
+      .timer-label{font-size:0.85rem;color:var(--muted);margin-top:4px;}
+      .preset-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:20px 0;}
+      .preset-btn{padding:8px 18px;border-radius:20px;border:1px solid #ffffff15;background:var(--card2);color:var(--muted);cursor:pointer;font-size:0.82rem;font-family:'Poppins',sans-serif;transition:0.3s;}
+      .preset-btn:hover{border-color:var(--primary);color:var(--primary);}
+      .preset-btn.active{background:var(--primary);color:white;border-color:var(--primary);}
+      .control-btns{display:flex;gap:12px;justify-content:center;margin-top:8px;}
+      .btn-play{padding:14px 36px;background:linear-gradient(135deg,var(--primary),var(--cyan));color:white;border:none;border-radius:12px;font-size:1rem;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;transition:0.3s;}
+      .btn-play:hover{opacity:0.85;transform:translateY(-2px);}
+      .btn-reset-big{padding:14px 24px;background:transparent;border:1px solid #ffffff20;border-radius:12px;color:var(--muted);cursor:pointer;font-family:'Poppins',sans-serif;transition:0.3s;}
+      .btn-reset-big:hover{border-color:var(--danger);color:var(--danger);}
+      .status-text{font-size:0.9rem;color:var(--muted);margin-top:16px;min-height:24px;}
+      .custom-input{display:flex;gap:10px;justify-content:center;align-items:center;margin:16px 0;}
+      .custom-input input{width:70px;padding:10px;background:#0a0a0f;border:1px solid #ffffff15;border-radius:8px;color:var(--text);font-size:1rem;text-align:center;font-family:'Poppins',sans-serif;outline:none;}
+      .custom-input input:focus{border-color:var(--primary);}
+      .custom-input span{color:var(--muted);font-size:1.2rem;font-weight:700;}
+      .history-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;}
+      .history-item{background:#0a0a0f;border-radius:10px;padding:12px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;border-left:2px solid var(--primary);}
+      .history-item h4{font-size:0.85rem;color:white;}
+      .history-item p{font-size:0.72rem;color:var(--muted);margin-top:2px;}
+      .history-item .dur{font-size:0.9rem;font-weight:700;color:var(--primary);}
+      .tip-box{background:linear-gradient(135deg,#7b2fff15,#00f5ff10);border:1px solid #7b2fff20;border-radius:12px;padding:16px;margin-top:16px;}
+      .tip-box p{font-size:0.82rem;color:var(--text);line-height:1.6;}
+      .tip-box .tip-t{font-size:0.7rem;color:var(--primary);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+      .progress-ring{position:absolute;top:0;left:0;width:100%;height:100%;}
+      .sets-tracker{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;}
+      .set-box{background:#0a0a0f;border-radius:10px;padding:14px;text-align:center;border:1px solid #ffffff08;}
+      .set-box .sv{font-size:1.4rem;font-weight:700;color:var(--primary);}
+      .set-box .sl{font-size:0.7rem;color:var(--muted);}
+      .set-btn{background:var(--primary);color:white;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:0.75rem;margin-top:6px;font-family:'Poppins',sans-serif;}
+    `;
+    document.head.appendChild(style);
+    renderSidebar('timer');
+  </script>
+</head>
+<body>
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main">
+    <div class="page-header">
+      <h1>Rest <span>Timer</span> ⏱️</h1>
+    </div>
+
+    <div class="timer-grid">
+      <!-- LEFT: MAIN TIMER -->
+      <div>
+        <div class="timer-main">
+          <div style="font-size:0.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:16px">Rest Between Sets</div>
+
+          <!-- BIG CIRCLE -->
+          <div class="big-circle" id="timerCircle">
+            <svg class="progress-ring" viewBox="0 0 220 220">
+              <circle cx="110" cy="110" r="100" fill="none" stroke="#ffffff08" stroke-width="6"/>
+              <circle id="progressArc" cx="110" cy="110" r="100" fill="none" stroke="url(#tg)" stroke-width="6"
+                stroke-dasharray="628" stroke-dashoffset="628" stroke-linecap="round"
+                transform="rotate(-90 110 110)"/>
+              <defs>
+                <linearGradient id="tg" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#7b2fff"/>
+                  <stop offset="100%" stop-color="#00f5ff"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div>
+              <div class="timer-time" id="timerDisplay">01:30</div>
+              <div class="timer-label" id="timerLabel">Ready</div>
+            </div>
+          </div>
+
+          <!-- PRESETS -->
+          <div class="preset-btns">
+            <button class="preset-btn" onclick="setPreset(30,this)">30s</button>
+            <button class="preset-btn active" onclick="setPreset(90,this)">90s</button>
+            <button class="preset-btn" onclick="setPreset(120,this)">2m</button>
+            <button class="preset-btn" onclick="setPreset(180,this)">3m</button>
+            <button class="preset-btn" onclick="setPreset(300,this)">5m</button>
+          </div>
+
+          <!-- CUSTOM INPUT -->
+          <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px">Custom Time</div>
+          <div class="custom-input">
+            <input type="number" id="customMin" placeholder="0" min="0" max="59">
+            <span>:</span>
+            <input type="number" id="customSec" placeholder="30" min="0" max="59">
+            <button class="preset-btn" onclick="setCustom()">Set</button>
+          </div>
+
+          <!-- CONTROLS -->
+          <div class="control-btns">
+            <button class="btn-play" id="playBtn" onclick="toggleTimer()">▶ Start</button>
+            <button class="btn-reset-big" onclick="resetTimer()">↺ Reset</button>
+          </div>
+
+          <div class="status-text" id="statusText">Ready to rest 💤</div>
+        </div>
+
+        <!-- TIP -->
+        <div class="tip-box" style="margin-top:16px">
+          <div class="tip-t">💡 Rest Timer Tips</div>
+          <p id="tipText">Optimal rest between sets: 60-90s for hypertrophy, 2-3min for strength, 30-60s for endurance.</p>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div>
+        <!-- SET TRACKER -->
+        <div class="history-card" style="margin-bottom:16px">
+          <div class="card-header">
+            <h3><i class="fas fa-list-ol"></i> Set Tracker</h3>
+            <button onclick="resetSets()" style="background:none;border:1px solid #ffffff20;color:var(--muted);padding:5px 12px;border-radius:6px;cursor:pointer;font-size:0.75rem;font-family:'Poppins',sans-serif">Reset</button>
+          </div>
+          <div class="sets-tracker">
+            <div class="set-box">
+              <div class="sv" id="completedSets">0</div>
+              <div class="sl">Sets Done</div>
+              <button class="set-btn" onclick="addSet()">+ Add</button>
+            </div>
+            <div class="set-box">
+              <div class="sv" id="totalReps">0</div>
+              <div class="sl">Total Reps</div>
+              <button class="set-btn" onclick="addReps()" style="background:var(--cyan);color:#000">+ Reps</button>
+            </div>
+            <div class="set-box">
+              <div class="sv" id="restCount">0</div>
+              <div class="sl">Rests Done</div>
+            </div>
+          </div>
+          <div id="setLog" style="margin-top:14px"></div>
+        </div>
+
+        <!-- HISTORY -->
+        <div class="history-card">
+          <div class="card-header">
+            <h3><i class="fas fa-history"></i> Rest History</h3>
+            <span class="badge badge-primary" id="histCount">0</span>
+          </div>
+          <div id="restHistory">
+            <p style="color:var(--muted);font-size:0.82rem;text-align:center;padding:16px">No rests recorded yet!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let tSecs=90, tTotal=90, tRunning=false, tInterval=null;
+    let completedSets=0, totalReps=0, restCount=0;
+    let restHistory=[];
+    let setLog=[];
+
+    const tips=[
+      "60-90s rest for muscle hypertrophy (8-12 reps) 💪",
+      "2-3 minutes rest for max strength (1-5 reps) 🏋️",
+      "30-60s rest for muscular endurance (15+ reps) 🔥",
+      "Keep rest consistent for better tracking 📊",
+      "Use rest time to hydrate and breathe deeply 💧"
+    ];
+    document.getElementById('tipText').textContent=tips[Math.floor(Math.random()*tips.length)];
+
+    function setPreset(secs,btn){
+      if(tRunning)return;
+      tSecs=secs; tTotal=secs;
+      document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      updateDisplay();
+      updateArc(0);
+      document.getElementById('statusText').textContent='Ready to rest 💤';
+      document.getElementById('timerCircle').className='big-circle';
+      document.getElementById('timerLabel').textContent='Ready';
+    }
+
+    function setCustom(){
+      if(tRunning)return;
+      const m=parseInt(document.getElementById('customMin').value)||0;
+      const s=parseInt(document.getElementById('customSec').value)||0;
+      const total=(m*60)+s;
+      if(total<=0)return;
+      tSecs=total; tTotal=total;
+      document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+      updateDisplay();
+      updateArc(0);
+      document.getElementById('statusText').textContent='Custom timer set ✅';
+    }
+
+    function toggleTimer(){
+      if(tRunning){
+        clearInterval(tInterval); tRunning=false;
+        document.getElementById('playBtn').textContent='▶ Resume';
+        document.getElementById('timerCircle').className='big-circle';
+        document.getElementById('statusText').textContent='Paused ⏸';
+        document.getElementById('timerLabel').textContent='Paused';
+      } else {
+        if(tSecs<=0){resetTimer();return;}
+        tRunning=true;
+        document.getElementById('playBtn').textContent='⏸ Pause';
+        document.getElementById('timerCircle').className='big-circle running';
+        document.getElementById('statusText').textContent='Resting... 💤';
+        document.getElementById('timerLabel').textContent='Resting';
+        tInterval=setInterval(()=>{
+          tSecs--;
+          updateDisplay();
+          updateArc((tTotal-tSecs)/tTotal);
+          if(tSecs<=0){
+            clearInterval(tInterval); tRunning=false;
+            document.getElementById('playBtn').textContent='▶ Start';
+            document.getElementById('timerCircle').className='big-circle done';
+            document.getElementById('statusText').textContent='✅ Rest complete! Back to it! 💪';
+            document.getElementById('timerLabel').textContent='Done!';
+            restCount++;
+            document.getElementById('restCount').textContent=restCount;
+            addToHistory(tTotal);
+          }
+        },1000);
+      }
+    }
+
+    function resetTimer(){
+      clearInterval(tInterval); tRunning=false;
+      tSecs=tTotal;
+      updateDisplay();
+      updateArc(0);
+      document.getElementById('playBtn').textContent='▶ Start';
+      document.getElementById('timerCircle').className='big-circle';
+      document.getElementById('statusText').textContent='Ready to rest 💤';
+      document.getElementById('timerLabel').textContent='Ready';
+    }
+
+    function updateDisplay(){
+      const m=Math.floor(tSecs/60).toString().padStart(2,'0');
+      const s=(tSecs%60).toString().padStart(2,'0');
+      document.getElementById('timerDisplay').textContent=`${m}:${s}`;
+    }
+
+    function updateArc(pct){
+      const offset=628-(628*pct);
+      document.getElementById('progressArc').style.strokeDashoffset=offset;
+    }
+
+    function addToHistory(secs){
+      const m=Math.floor(secs/60),s=secs%60;
+      const label=`${m>0?m+'m ':''}${s>0?s+'s':''} rest`;
+      restHistory.unshift({label,time:new Date().toLocaleTimeString()});
+      if(restHistory.length>10) restHistory.pop();
+      document.getElementById('histCount').textContent=restHistory.length;
+      const cont=document.getElementById('restHistory');
+      cont.innerHTML=restHistory.map(h=>`
+        <div class="history-item">
+          <div><h4>Rest Complete ✅</h4><p>${h.time}</p></div>
+          <span class="dur">${h.label}</span>
+        </div>`).join('');
+    }
+
+    function addSet(){
+      completedSets++;
+      document.getElementById('completedSets').textContent=completedSets;
+      const reps=parseInt(prompt('Reps for this set?')||'0');
+      if(reps>0){
+        totalReps+=reps;
+        document.getElementById('totalReps').textContent=totalReps;
+        setLog.unshift({set:completedSets,reps});
+      }
+      renderSetLog();
+      // Auto start timer
+      if(!tRunning){tSecs=tTotal;updateDisplay();updateArc(0);toggleTimer();}
+    }
+
+    function addReps(){
+      const r=parseInt(prompt('Add reps:')||'0');
+      if(r>0){totalReps+=r;document.getElementById('totalReps').textContent=totalReps;}
+    }
+
+    function resetSets(){
+      completedSets=0;totalReps=0;restCount=0;setLog=[];
+      document.getElementById('completedSets').textContent=0;
+      document.getElementById('totalReps').textContent=0;
+      document.getElementById('restCount').textContent=0;
+      document.getElementById('setLog').innerHTML='';
+    }
+
+    function renderSetLog(){
+      document.getElementById('setLog').innerHTML=setLog.slice(0,5).map(s=>`
+        <div style="background:#0a0a0f;border-radius:6px;padding:8px 12px;margin-bottom:6px;display:flex;justify-content:space-between;font-size:0.78rem">
+          <span style="color:var(--muted)">Set ${s.set}</span>
+          <span style="color:var(--primary);font-weight:600">${s.reps} reps</span>
+        </div>`).join('');
+    }
+
+    // Auth check
+    import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js').then(({getAuth,onAuthStateChanged,signOut})=>{
+      import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js').then(({initializeApp})=>{
+        const app=initializeApp({apiKey:"AIzaSyBbiTHI11T3IuorG3y8KDpFoVz_fquru2k",authDomain:"fitness-tracker-98cb7.firebaseapp.com",projectId:"fitness-tracker-98cb7",storageBucket:"fitness-tracker-98cb7.firebasestorage.app",messagingSenderId:"315793095880",appId:"1:315793095880:web:febd7b43a5cf9a588439fd"});
+        const auth=getAuth(app);
+        onAuthStateChanged(auth,(user)=>{
+          if(!user){window.location.href='index.html';return;}
+          document.getElementById('sidebarName').textContent=user.displayName||user.email.split('@')[0];
+          document.getElementById('userInitial').textContent=(user.displayName||user.email)[0].toUpperCase();
+          document.getElementById('logoutBtn').addEventListener('click',async()=>{await signOut(auth);window.location.href='index.html';});
+        });
+      });
+    });
+  </script>
+</body>
+</html>

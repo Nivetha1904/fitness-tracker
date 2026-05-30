@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitTrack - Login</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="auth-body">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="logo">
+        <i class="fas fa-dumbbell"></i>
+        <h1>FitTrack</h1>
+        <p>Your Personal Fitness Companion</p>
+      </div>
+
+      <!-- Login Form -->
+      <div id="loginForm">
+        <h2>Welcome Back!</h2>
+        <div class="input-group">
+          <i class="fas fa-envelope"></i>
+          <input type="email" id="loginEmail" placeholder="Email Address">
+        </div>
+        <div class="input-group">
+          <i class="fas fa-lock"></i>
+          <input type="password" id="loginPassword" placeholder="Password">
+        </div>
+        <button class="btn-primary" onclick="loginUser()">Login</button>
+        <p class="switch-text">Don't have an account? 
+          <span onclick="toggleForm()">Sign Up</span>
+        </p>
+      </div>
+
+      <!-- Signup Form -->
+      <div id="signupForm" style="display:none">
+        <h2>Create Account</h2>
+        <div class="input-group">
+          <i class="fas fa-user"></i>
+          <input type="text" id="signupName" placeholder="Full Name">
+        </div>
+        <div class="input-group">
+          <i class="fas fa-envelope"></i>
+          <input type="email" id="signupEmail" placeholder="Email Address">
+        </div>
+        <div class="input-group">
+          <i class="fas fa-lock"></i>
+          <input type="password" id="signupPassword" placeholder="Password">
+        </div>
+        <button class="btn-primary" onclick="registerUser()">Sign Up</button>
+        <p class="switch-text">Already have an account? 
+          <span onclick="toggleForm()">Login</span>
+        </p>
+      </div>
+
+      <div id="authMessage" class="message"></div>
+    </div>
+  </div>
+  <script type="module" src="js/auth.js"></script>
+</body>
+</html>

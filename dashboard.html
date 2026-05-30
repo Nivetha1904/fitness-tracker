@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitTrack - Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script type="module">
+    import { sidebarCSS, renderSidebar } from './js/sidebar.js';
+    const style = document.createElement('style');
+    style.textContent = sidebarCSS + `
+      .top-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;}
+      .stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;overflow:hidden;transition:0.3s;}
+      .stat-card:hover{border-color:#7b2fff30;transform:translateY(-3px);}
+      .stat-card .label{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+      .stat-card .value{font-size:2rem;font-weight:700;color:white;}
+      .stat-card .sub{font-size:0.72rem;color:var(--muted);margin-top:3px;}
+      .stat-icon{position:absolute;right:16px;top:16px;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+      .mid-row{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:20px;}
+      .calorie-ring-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;display:flex;flex-direction:column;align-items:center;}
+      .ring-wrap{position:relative;width:140px;height:140px;margin-bottom:16px;}
+      .ring-wrap svg{transform:rotate(-90deg);}
+      .ring-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;}
+      .ring-center .big{font-size:1.6rem;font-weight:700;color:white;}
+      .ring-center .small{font-size:0.7rem;color:var(--muted);}
+      .ring-stats{display:flex;gap:24px;}
+      .ring-stat{text-align:center;}
+      .ring-stat .rs-val{font-size:1rem;font-weight:700;color:var(--primary);}
+      .ring-stat .rs-label{font-size:0.7rem;color:var(--muted);}
+      .today-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;}
+      .today-workout-name{font-size:1.3rem;font-weight:700;color:white;margin:8px 0;}
+      .workout-emoji{font-size:3rem;margin-bottom:8px;}
+      .btn-start-full{width:100%;padding:13px;background:var(--primary);color:white;border:none;border-radius:10px;font-size:0.95rem;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;transition:0.3s;margin-top:16px;}
+      .btn-start-full:hover{background:var(--primary-light);}
+      .bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+      .goal-dots{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+      .goal-dot{width:12px;height:12px;border-radius:50%;background:#ffffff10;transition:0.3s;}
+      .goal-dot.done{background:var(--primary);}
+      .steps-bars{display:flex;align-items:flex-end;gap:5px;height:60px;margin-top:14px;}
+      .s-bar{flex:1;background:var(--primary);opacity:0.25;border-radius:4px;transition:0.3s;}
+      .s-bar.active{opacity:1;}
+      .mini-stat{display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+      .mini-stat span{font-size:0.78rem;color:var(--muted);}
+      .mini-stat strong{font-size:0.85rem;color:var(--primary);}
+      .quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+      .quick-btn{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;cursor:pointer;transition:0.3s;text-decoration:none;color:var(--text);}
+      .quick-btn:hover{border-color:var(--primary);background:#7b2fff10;transform:translateY(-2px);}
+      .quick-btn i{font-size:1.4rem;color:var(--primary);display:block;margin-bottom:6px;}
+      .quick-btn span{font-size:0.75rem;color:var(--muted);}
+    `;
+    document.head.appendChild(style);
+    renderSidebar('dashboard');
+  </script>
+</head>
+<body>
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main">
+    <div class="page-header">
+      <h1>Good Day, <span id="userName">Champ</span> 💪</h1>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div id="dateDisplay" style="background:var(--card);border:1px solid var(--border);padding:8px 16px;border-radius:8px;font-size:0.8rem;color:var(--muted)"></div>
+        <a href="log-workout.html" class="btn-primary" style="text-decoration:none;padding:9px 20px;font-size:0.85rem"><i class="fas fa-plus"></i> Log Workout</a>
+      </div>
+    </div>
+
+    <!-- STATS ROW -->
+    <div class="top-row">
+      <div class="stat-card">
+        <div class="label">Total Workouts</div>
+        <div class="value" id="totalWorkouts">0</div>
+        <div class="sub">All time</div>
+        <div class="stat-icon" style="background:#7b2fff20;color:var(--primary)"><i class="fas fa-fire"></i></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">This Week</div>
+        <div class="value" id="thisWeek">0</div>
+        <div class="sub">Last 7 days</div>
+        <div class="stat-icon" style="background:#00f5ff20;color:var(--cyan)"><i class="fas fa-calendar-check"></i></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Day Streak</div>
+        <div class="value" id="streak">0</div>
+        <div class="sub">🔥 Keep going!</div>
+        <div class="stat-icon" style="background:#ff6b3520;color:#ff6b35"><i class="fas fa-trophy"></i></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Today</div>
+        <div class="value" id="todayCount">0</div>
+        <div class="sub">Workouts done</div>
+        <div class="stat-icon" style="background:#00e67620;color:var(--success)"><i class="fas fa-check-circle"></i></div>
+      </div>
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <div class="quick-actions">
+      <a href="log-workout.html" class="quick-btn"><i class="fas fa-plus-circle"></i><span>Log Workout</span></a>
+      <a href="timer.html" class="quick-btn"><i class="fas fa-stopwatch"></i><span>Rest Timer</span></a>
+      <a href="ai-coach.html" class="quick-btn"><i class="fas fa-robot"></i><span>AI Coach</span></a>
+      <a href="progress.html" class="quick-btn"><i class="fas fa-chart-line"></i><span>Progress</span></a>
+    </div>
+
+    <!-- MID ROW -->
+    <div class="mid-row">
+      <!-- CALORIE RING -->
+      <div class="calorie-ring-card">
+        <div class="card-header" style="width:100%">
+          <h3><i class="fas fa-fire"></i> Calories Burned</h3>
+          <span class="badge badge-primary">Today</span>
+        </div>
+        <div class="ring-wrap">
+          <svg width="140" height="140" viewBox="0 0 140 140">
+            <circle cx="70" cy="70" r="56" fill="none" stroke="#ffffff08" stroke-width="10"/>
+            <circle id="ringCircle" cx="70" cy="70" r="56" fill="none" stroke="url(#rg)" stroke-width="10"
+              stroke-dasharray="352" stroke-dashoffset="352" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#7b2fff"/>
+                <stop offset="100%" stop-color="#00f5ff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="ring-center">
+            <div class="big" id="ringCal">0</div>
+            <div class="small">kcal</div>
+          </div>
+        </div>
+        <div class="ring-stats">
+          <div class="ring-stat"><div class="rs-val" id="todayCal">0</div><div class="rs-label">Today</div></div>
+          <div class="ring-stat"><div class="rs-val" id="weekCal">0</div><div class="rs-label">This Week</div></div>
+          <div class="ring-stat"><div class="rs-val" id="totalCal">0</div><div class="rs-label">Total</div></div>
+        </div>
+      </div>
+
+      <!-- TODAY WORKOUT -->
+      <div class="today-card">
+        <div>
+          <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Today's Focus</div>
+          <div class="workout-emoji">🏋️</div>
+          <div class="today-workout-name" id="todayFocus">No workout yet</div>
+          <div style="font-size:0.78rem;color:var(--muted)" id="todayMeta">Start logging to track!</div>
+        </div>
+        <a href="log-workout.html" class="btn-start-full">▶ Start Workout</a>
+      </div>
+    </div>
+
+    <!-- BOTTOM ROW -->
+    <div class="bottom-row">
+      <!-- DAILY GOAL -->
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="fas fa-bullseye"></i> Daily Goal</h3>
+          <span class="badge badge-primary" id="goalPct">0%</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+          <span style="font-size:1.4rem;font-weight:700;color:white"><span id="goalDone">0</span><span style="font-size:0.85rem;color:var(--muted);font-weight:400"> / 6 workouts</span></span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="goalFill" style="width:0%"></div></div>
+        <div class="goal-dots" id="goalDots"></div>
+      </div>
+
+      <!-- STEPS -->
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="fas fa-shoe-prints"></i> Steps Today</h3>
+          <span class="badge badge-success">Live</span>
+        </div>
+        <div style="font-size:1.8rem;font-weight:700;color:white" id="stepsNum">7,842</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:2px">/ 10,000 goal</div>
+        <div class="steps-bars" id="stepsBars"></div>
+        <div class="mini-stat">
+          <span>Weekly avg</span>
+          <strong>8,234 steps</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECENT WORKOUTS -->
+    <div class="card">
+      <div class="card-header">
+        <h3><i class="fas fa-history"></i> Recent Workouts</h3>
+        <a href="workout.html" style="font-size:0.78rem;color:var(--primary);text-decoration:none">View All →</a>
+      </div>
+      <div id="recentWorkouts">
+        <p style="color:var(--muted);text-align:center;padding:20px;font-size:0.85rem">No workouts yet. <a href="log-workout.html" style="color:var(--primary)">Start logging!</a></p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { sidebarCSS } from './js/sidebar.js';
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+    import { getFirestore, collection, getDocs, deleteDoc, doc, query, where, orderBy, getDoc }
+      from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+    const app = initializeApp({apiKey:"AIzaSyBbiTHI11T3IuorG3y8KDpFoVz_fquru2k",authDomain:"fitness-tracker-98cb7.firebaseapp.com",projectId:"fitness-tracker-98cb7",storageBucket:"fitness-tracker-98cb7.firebasestorage.app",messagingSenderId:"315793095880",appId:"1:315793095880:web:febd7b43a5cf9a588439fd"});
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let currentUser = null;
+
+    document.getElementById('dateDisplay').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+
+    // Steps bars
+    const stepData=[45,60,30,80,55,90,75];
+    const barsEl=document.getElementById('stepsBars');
+    stepData.forEach((h,i)=>{const b=document.createElement('div');b.className='s-bar'+(i===6?' active':'');b.style.height=h+'%';barsEl.appendChild(b);});
+
+    // Goal dots
+    const dotsEl=document.getElementById('goalDots');
+    for(let i=0;i<6;i++){const d=document.createElement('div');d.className='goal-dot';dotsEl.appendChild(d);}
+
+    onAuthStateChanged(auth, async(user)=>{
+      if(!user){window.location.href='index.html';return;}
+      currentUser=user;
+      const ud=await getDoc(doc(db,'users',user.uid));
+      if(ud.exists()){
+        const name=ud.data().name||'Champ';
+        document.getElementById('userName').textContent=name;
+        document.getElementById('sidebarName').textContent=name;
+        document.getElementById('userInitial').textContent=name[0].toUpperCase();
+      }
+      loadDashboard();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click',async()=>{
+      await signOut(auth); window.location.href='index.html';
+    });
+
+    async function loadDashboard(){
+      const q=query(collection(db,'workouts'),where('uid','==',currentUser.uid),orderBy('createdAt','desc'));
+      const snap=await getDocs(q);
+      const wk=[];snap.forEach(d=>wk.push({id:d.id,...d.data()}));
+
+      const today=new Date().toDateString();
+      const weekAgo=new Date();weekAgo.setDate(weekAgo.getDate()-7);
+      const todayWk=wk.filter(w=>new Date(w.createdAt).toDateString()===today);
+      const weekWk=wk.filter(w=>new Date(w.createdAt)>=weekAgo);
+      const todayCals=todayWk.reduce((s,w)=>s+(parseFloat(w.calories)||0),0);
+      const weekCals=weekWk.reduce((s,w)=>s+(parseFloat(w.calories)||0),0);
+      const totalCals=wk.reduce((s,w)=>s+(parseFloat(w.calories)||0),0);
+
+      document.getElementById('totalWorkouts').textContent=wk.length;
+      document.getElementById('thisWeek').textContent=weekWk.length;
+      document.getElementById('streak').textContent=calcStreak(wk);
+      document.getElementById('todayCount').textContent=todayWk.length;
+      document.getElementById('ringCal').textContent=Math.round(todayCals);
+      document.getElementById('todayCal').textContent=Math.round(todayCals);
+      document.getElementById('weekCal').textContent=Math.round(weekCals);
+      document.getElementById('totalCal').textContent=Math.round(totalCals);
+
+      // Ring animation
+      const pct=Math.min(todayCals/2000,1);
+      document.getElementById('ringCircle').style.strokeDashoffset=352-(352*pct);
+
+      // Today focus
+      if(todayWk.length>0){
+        document.getElementById('todayFocus').textContent=todayWk[0].exercise;
+        document.getElementById('todayMeta').textContent=todayWk[0].sets+' sets × '+todayWk[0].reps+' reps';
+      }
+
+      // Goal
+      const done=Math.min(todayWk.length,6);
+      document.getElementById('goalDone').textContent=done;
+      const pctGoal=Math.round((done/6)*100);
+      document.getElementById('goalPct').textContent=pctGoal+'%';
+      document.getElementById('goalFill').style.width=pctGoal+'%';
+      document.querySelectorAll('.goal-dot').forEach((d,i)=>d.className='goal-dot'+(i<done?' done':''));
+
+      // Recent
+      const cont=document.getElementById('recentWorkouts');
+      if(wk.length===0){
+        cont.innerHTML='<p style="color:var(--muted);text-align:center;padding:20px;font-size:0.85rem">No workouts yet. <a href="log-workout.html" style="color:var(--primary)">Start logging!</a></p>';
+        return;
+      }
+      cont.innerHTML=wk.slice(0,4).map(w=>`
+        <div class="workout-item">
+          <div>
+            <h4>${w.exercise}</h4>
+            <p>${w.sets} sets × ${w.reps} reps ${w.weight>0?'• '+w.weight+'kg':''} ${w.calories>0?'• 🔥'+w.calories+' cal':''} • ${new Date(w.createdAt).toLocaleDateString()}</p>
+          </div>
+          <button class="del-btn" onclick="delW('${w.id}')"><i class="fas fa-trash"></i></button>
+        </div>`).join('');
+    }
+
+    window.delW=async(id)=>{await deleteDoc(doc(db,'workouts',id));loadDashboard();}
+
+    function calcStreak(wk){
+      if(!wk.length)return 0;
+      const dates=[...new Set(wk.map(w=>new Date(w.createdAt).toDateString()))];
+      let s=0,cur=new Date();
+      for(let i=0;i<30;i++){if(dates.includes(cur.toDateString())){s++;cur.setDate(cur.getDate()-1);}else break;}
+      return s;
+    }
+  </script>
+</body>
+</html>

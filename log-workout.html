@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitTrack - Log Workout</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script type="module">
+    import { sidebarCSS, renderSidebar } from './js/sidebar.js';
+    const style = document.createElement('style');
+    style.textContent = sidebarCSS + `
+      .log-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;}
+      .exercise-types{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+      .ex-type{background:#0a0a0f;border:1px solid #ffffff10;border-radius:10px;padding:14px;text-align:center;cursor:pointer;transition:0.3s;}
+      .ex-type:hover,.ex-type.selected{border-color:var(--primary);background:#7b2fff10;}
+      .ex-type.selected{border-color:var(--primary);}
+      .ex-type span{display:block;font-size:1.5rem;margin-bottom:4px;}
+      .ex-type p{font-size:0.75rem;color:var(--muted);}
+      .ex-type.selected p{color:var(--primary);}
+      .cal-display{background:#0a0a0f;border:1px solid #7b2fff20;border-radius:12px;padding:20px;text-align:center;margin-bottom:16px;}
+      .cal-display .cal-big{font-size:2.5rem;font-weight:700;color:var(--success);}
+      .cal-display p{font-size:0.78rem;color:var(--muted);margin-top:4px;}
+      .history-item{background:#0a0a0f;border-left:2px solid var(--primary);border-radius:8px;padding:12px 16px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
+      .history-item h4{font-size:0.85rem;margin-bottom:2px;}
+      .history-item p{font-size:0.73rem;color:var(--muted);}
+      .tip-card{background:linear-gradient(135deg,#7b2fff15,#00f5ff10);border:1px solid #7b2fff20;border-radius:12px;padding:16px;margin-bottom:16px;}
+      .tip-card p{font-size:0.82rem;color:var(--text);line-height:1.6;}
+      .tip-card .tip-title{font-size:0.72rem;color:var(--primary);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+      .save-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--primary),var(--cyan));color:white;border:none;border-radius:12px;font-size:1rem;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;transition:0.3s;margin-top:8px;}
+      .save-btn:hover{opacity:0.9;transform:translateY(-2px);box-shadow:0 8px 25px #7b2fff30;}
+      .success-toast{position:fixed;top:24px;right:24px;background:#00e676;color:#000;padding:14px 24px;border-radius:12px;font-weight:600;font-size:0.9rem;transform:translateX(200px);transition:0.4s;z-index:999;}
+      .success-toast.show{transform:translateX(0);}
+    `;
+    document.head.appendChild(style);
+    renderSidebar('log');
+  </script>
+</head>
+<body>
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main">
+    <div class="page-header">
+      <h1>Log <span>Workout</span> 🏋️</h1>
+      <div style="font-size:0.82rem;color:var(--muted)" id="dateNow"></div>
+    </div>
+
+    <div class="log-grid">
+      <!-- LEFT: FORM -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fas fa-plus-circle"></i> Exercise Details</h3>
+          </div>
+
+          <!-- EXERCISE TYPE -->
+          <div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Exercise Type</div>
+          <div class="exercise-types">
+            <div class="ex-type selected" onclick="selectType(this,10)" data-rate="10"><span>🏃</span><p>Running</p></div>
+            <div class="ex-type" onclick="selectType(this,6)" data-rate="6"><span>🏋️</span><p>Weights</p></div>
+            <div class="ex-type" onclick="selectType(this,8)" data-rate="8"><span>🚴</span><p>Cycling</p></div>
+            <div class="ex-type" onclick="selectType(this,3)" data-rate="3"><span>🧘</span><p>Yoga</p></div>
+            <div class="ex-type" onclick="selectType(this,9)" data-rate="9"><span>🏊</span><p>Swimming</p></div>
+            <div class="ex-type" onclick="selectType(this,7)" data-rate="7"><span>⚽</span><p>Sports</p></div>
+          </div>
+
+          <div class="form-group">
+            <label>Exercise Name</label>
+            <input type="text" id="exName" placeholder="e.g. Bench Press, Running, Push ups">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Sets</label>
+              <input type="number" id="exSets" placeholder="3" min="1">
+            </div>
+            <div class="form-group">
+              <label>Reps</label>
+              <input type="number" id="exReps" placeholder="10" min="1">
+            </div>
+            <div class="form-group">
+              <label>Weight (kg)</label>
+              <input type="number" id="exWeight" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>Duration (min)</label>
+              <input type="number" id="exDuration" placeholder="30" min="1" oninput="calcCal()">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Notes (optional)</label>
+            <input type="text" id="exNotes" placeholder="e.g. Felt strong today!">
+          </div>
+
+          <div id="errMsg" style="color:var(--danger);font-size:0.82rem;margin-bottom:8px;display:none"></div>
+          <button class="save-btn" onclick="saveWorkout()">
+            <i class="fas fa-check-circle"></i> Save Workout
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div>
+        <!-- CALORIE ESTIMATOR -->
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fas fa-fire"></i> Calorie Estimator</h3>
+          </div>
+          <div class="cal-display">
+            <div class="cal-big" id="calBig">0</div>
+            <p>Estimated Calories Burned 🔥</p>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div style="background:#0a0a0f;border-radius:8px;padding:12px;text-align:center">
+              <div style="font-size:1.1rem;font-weight:700;color:var(--cyan)" id="metsVal">0</div>
+              <div style="font-size:0.7rem;color:var(--muted)">METs Score</div>
+            </div>
+            <div style="background:#0a0a0f;border-radius:8px;padding:12px;text-align:center">
+              <div style="font-size:1.1rem;font-weight:700;color:var(--primary)" id="intensityVal">Low</div>
+              <div style="font-size:0.7rem;color:var(--muted)">Intensity</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TIP -->
+        <div class="tip-card">
+          <div class="tip-title">💡 Pro Tip</div>
+          <p id="tipText">Select an exercise type and enter duration to estimate your calorie burn!</p>
+        </div>
+
+        <!-- TODAY'S LOG -->
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fas fa-list"></i> Today's Log</h3>
+            <span class="badge badge-primary" id="todayCount">0</span>
+          </div>
+          <div id="todayLog">
+            <p style="color:var(--muted);font-size:0.82rem;text-align:center;padding:12px">Nothing logged today yet!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="success-toast" id="toast">✅ Workout Saved!</div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, where, orderBy }
+      from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+    const app = initializeApp({apiKey:"AIzaSyBbiTHI11T3IuorG3y8KDpFoVz_fquru2k",authDomain:"fitness-tracker-98cb7.firebaseapp.com",projectId:"fitness-tracker-98cb7",storageBucket:"fitness-tracker-98cb7.firebasestorage.app",messagingSenderId:"315793095880",appId:"1:315793095880:web:febd7b43a5cf9a588439fd"});
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let currentUser = null;
+    let calRate = 10;
+
+    document.getElementById('dateNow').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+
+    const tips = [
+      "Rest 60-90 seconds between sets for optimal muscle growth 💪",
+      "Stay hydrated! Drink water before, during, and after workouts 💧",
+      "Progressive overload: increase weight by 2.5-5% each week 📈",
+      "Warm up for 5-10 minutes before intense exercise 🔥",
+      "Sleep 7-9 hours for maximum muscle recovery 😴",
+      "Compound exercises like squats burn more calories than isolation moves 🏋️"
+    ];
+    document.getElementById('tipText').textContent = tips[Math.floor(Math.random()*tips.length)];
+
+    onAuthStateChanged(auth, async(user)=>{
+      if(!user){window.location.href='index.html';return;}
+      currentUser=user;
+      document.getElementById('sidebarName').textContent=user.displayName||user.email.split('@')[0];
+      document.getElementById('userInitial').textContent=(user.displayName||user.email)[0].toUpperCase();
+      loadToday();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click',async()=>{
+      await signOut(auth); window.location.href='index.html';
+    });
+
+    window.selectType = (el, rate) => {
+      document.querySelectorAll('.ex-type').forEach(e=>e.classList.remove('selected'));
+      el.classList.add('selected');
+      calRate = rate;
+      calcCal();
+      const intensities = {3:'Low',6:'Medium',7:'Medium',8:'High',9:'High',10:'Very High'};
+      const mets = {3:'3.0',6:'6.0',7:'7.0',8:'8.0',9:'9.0',10:'10.0'};
+      document.getElementById('intensityVal').textContent = intensities[rate]||'Medium';
+      document.getElementById('metsVal').textContent = mets[rate]||'6.0';
+    }
+
+    window.calcCal = () => {
+      const d = parseFloat(document.getElementById('exDuration').value)||0;
+      document.getElementById('calBig').textContent = Math.round(d * calRate);
+    }
+
+    window.saveWorkout = async() => {
+      const exercise = document.getElementById('exName').value.trim();
+      const sets = document.getElementById('exSets').value;
+      const reps = document.getElementById('exReps').value;
+      const weight = document.getElementById('exWeight').value||0;
+      const duration = document.getElementById('exDuration').value||0;
+      const notes = document.getElementById('exNotes').value;
+      const calories = document.getElementById('calBig').textContent;
+      const errEl = document.getElementById('errMsg');
+
+      if(!exercise||!sets||!reps){
+        errEl.textContent='⚠️ Please fill exercise name, sets and reps!';
+        errEl.style.display='block';return;
+      }
+      errEl.style.display='none';
+
+      await addDoc(collection(db,'workouts'),{
+        uid:currentUser.uid, exercise, sets, reps, weight, duration, notes, calories,
+        createdAt: new Date().toISOString()
+      });
+
+      // Toast
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(()=>toast.classList.remove('show'),2500);
+
+      // Clear
+      ['exName','exSets','exReps','exWeight','exDuration','exNotes'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('calBig').textContent='0';
+      loadToday();
+    }
+
+    async function loadToday(){
+      const today = new Date().toDateString();
+      const q = query(collection(db,'workouts'),where('uid','==',currentUser.uid),orderBy('createdAt','desc'));
+      const snap = await getDocs(q);
+      const todayWk = [];
+      snap.forEach(d=>{
+        const w={id:d.id,...d.data()};
+        if(new Date(w.createdAt).toDateString()===today) todayWk.push(w);
+      });
+
+      document.getElementById('todayCount').textContent=todayWk.length;
+      const cont=document.getElementById('todayLog');
+      if(todayWk.length===0){
+        cont.innerHTML='<p style="color:var(--muted);font-size:0.82rem;text-align:center;padding:12px">Nothing logged today yet!</p>';
+        return;
+      }
+      cont.innerHTML=todayWk.map(w=>`
+        <div class="history-item">
+          <div>
+            <h4>${w.exercise}</h4>
+            <p>${w.sets}×${w.reps} ${w.weight>0?'• '+w.weight+'kg':''} ${w.calories>0?'• 🔥'+w.calories+' cal':''}</p>
+          </div>
+          <button class="del-btn" onclick="delW('${w.id}')"><i class="fas fa-times"></i></button>
+        </div>`).join('');
+    }
+
+    window.delW=async(id)=>{await deleteDoc(doc(db,'workouts',id));loadToday();}
+  </script>
+</body>
+</html>

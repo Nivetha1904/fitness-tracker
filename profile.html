@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitTrack - Profile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script type="module">
+    import { sidebarCSS, renderSidebar } from './js/sidebar.js';
+    const style = document.createElement('style');
+    style.textContent = sidebarCSS + `
+      .profile-grid{display:grid;grid-template-columns:1fr 1.5fr;gap:20px;}
+      .avatar-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;text-align:center;}
+      .big-avatar{width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:2.2rem;color:white;font-weight:700;margin:0 auto 16px;}
+      .avatar-name{font-size:1.3rem;font-weight:700;color:white;margin-bottom:4px;}
+      .avatar-email{font-size:0.8rem;color:var(--muted);margin-bottom:16px;}
+      .avatar-goal{display:inline-block;background:#7b2fff20;color:var(--primary);padding:5px 16px;border-radius:20px;font-size:0.78rem;font-weight:600;}
+      .stats-mini{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;}
+      .mini-box{background:#0a0a0f;border-radius:10px;padding:14px;text-align:center;}
+      .mini-box .mv{font-size:1.4rem;font-weight:700;color:var(--primary);}
+      .mini-box .ml{font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+      .bmi-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;margin-top:20px;}
+      .bmi-display{text-align:center;padding:20px 0;}
+      .bmi-num{font-size:3.5rem;font-weight:700;color:var(--primary);}
+      .bmi-label{font-size:1rem;color:var(--text);margin-top:4px;}
+      .bmi-bar-wrap{margin:16px 0;}
+      .bmi-bar{height:10px;border-radius:10px;background:linear-gradient(90deg,#00e676,#ffd700,#ff6b35,#ff1744);position:relative;}
+      .bmi-marker{position:absolute;top:-4px;width:18px;height:18px;background:white;border-radius:50%;transform:translateX(-50%);box-shadow:0 2px 8px #00000080;transition:left 1s ease;}
+      .bmi-labels{display:flex;justify-content:space-between;margin-top:6px;}
+      .bmi-labels span{font-size:0.65rem;color:var(--muted);}
+      .success-toast{position:fixed;top:24px;right:24px;background:#00e676;color:#000;padding:14px 24px;border-radius:12px;font-weight:600;font-size:0.9rem;transform:translateX(200px);transition:0.4s;z-index:999;}
+      .success-toast.show{transform:translateX(0);}
+      .goal-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;}
+      .goal-opt{background:#0a0a0f;border:1px solid #ffffff10;border-radius:8px;padding:10px;text-align:center;cursor:pointer;transition:0.3s;font-size:0.78rem;color:var(--muted);}
+      .goal-opt:hover,.goal-opt.selected{border-color:var(--primary);color:var(--primary);background:#7b2fff10;}
+      .goal-opt span{display:block;font-size:1.2rem;margin-bottom:4px;}
+    `;
+    document.head.appendChild(style);
+    renderSidebar('profile');
+  </script>
+</head>
+<body>
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main">
+    <div class="page-header">
+      <h1>My <span>Profile</span> 👤</h1>
+    </div>
+
+    <div class="profile-grid">
+      <!-- LEFT -->
+      <div>
+        <!-- AVATAR CARD -->
+        <div class="avatar-card">
+          <div class="big-avatar" id="bigAvatar">?</div>
+          <div class="avatar-name" id="avatarName">Loading...</div>
+          <div class="avatar-email" id="avatarEmail"></div>
+          <div class="avatar-goal" id="avatarGoal">🎯 Goal not set</div>
+          <div class="stats-mini">
+            <div class="mini-box"><div class="mv" id="miniTotal">0</div><div class="ml">Workouts</div></div>
+            <div class="mini-box"><div class="mv" id="miniStreak">0</div><div class="ml">Streak 🔥</div></div>
+            <div class="mini-box"><div class="mv" id="miniDays">0</div><div class="ml">Active Days</div></div>
+            <div class="mini-box"><div class="mv" id="miniCals">0</div><div class="ml">Total Cals</div></div>
+          </div>
+        </div>
+
+        <!-- BMI CARD -->
+        <div class="bmi-card">
+          <div class="card-header">
+            <h3><i class="fas fa-weight"></i> BMI Calculator</h3>
+          </div>
+          <div class="bmi-display" id="bmiDisplay">
+            <p style="color:var(--muted);font-size:0.85rem">Enter weight & height to calculate BMI</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: EDIT FORM -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fas fa-edit"></i> Edit Profile</h3>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" id="editName" placeholder="Your name">
+            </div>
+            <div class="form-group">
+              <label>Age</label>
+              <input type="number" id="editAge" placeholder="25">
+            </div>
+            <div class="form-group">
+              <label>Weight (kg)</label>
+              <input type="number" id="editWeight" placeholder="70" oninput="calcBMI()">
+            </div>
+            <div class="form-group">
+              <label>Height (cm)</label>
+              <input type="number" id="editHeight" placeholder="175" oninput="calcBMI()">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Gender</label>
+            <select id="editGender">
+              <option value="prefer-not">Prefer not to say</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Fitness Goal</label>
+            <div class="goal-options">
+              <div class="goal-opt selected" onclick="selectGoal(this,'weight-loss')"><span>⚡</span>Weight Loss</div>
+              <div class="goal-opt" onclick="selectGoal(this,'muscle-gain')"><span>💪</span>Muscle Gain</div>
+              <div class="goal-opt" onclick="selectGoal(this,'endurance')"><span>🏃</span>Endurance</div>
+              <div class="goal-opt" onclick="selectGoal(this,'flexibility')"><span>🧘</span>Flexibility</div>
+              <div class="goal-opt" onclick="selectGoal(this,'general-fitness')"><span>🏆</span>General Fitness</div>
+              <div class="goal-opt" onclick="selectGoal(this,'athletic')"><span>⚽</span>Athletic Performance</div>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top:16px">
+            <label>Daily Workout Goal</label>
+            <select id="editDailyGoal">
+              <option value="3">3 workouts/week</option>
+              <option value="4">4 workouts/week</option>
+              <option value="5" selected>5 workouts/week</option>
+              <option value="6">6 workouts/week</option>
+              <option value="7">7 workouts/week</option>
+            </select>
+          </div>
+
+          <div id="profileMsg" style="font-size:0.82rem;margin-bottom:8px;display:none"></div>
+          <button class="btn-primary" style="width:100%;padding:13px;font-size:0.95rem" onclick="saveProfile()">
+            <i class="fas fa-save"></i> Save Profile
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="success-toast" id="toast">✅ Profile Saved!</div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+    import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where }
+      from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+    const app = initializeApp({apiKey:"AIzaSyBbiTHI11T3IuorG3y8KDpFoVz_fquru2k",authDomain:"fitness-tracker-98cb7.firebaseapp.com",projectId:"fitness-tracker-98cb7",storageBucket:"fitness-tracker-98cb7.firebasestorage.app",messagingSenderId:"315793095880",appId:"1:315793095880:web:febd7b43a5cf9a588439fd"});
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let currentUser = null;
+    let selectedGoal = 'weight-loss';
+
+    onAuthStateChanged(auth, async(user)=>{
+      if(!user){window.location.href='index.html';return;}
+      currentUser=user;
+      document.getElementById('sidebarName').textContent=user.displayName||user.email.split('@')[0];
+      document.getElementById('userInitial').textContent=(user.displayName||user.email)[0].toUpperCase();
+      document.getElementById('logoutBtn').addEventListener('click',async()=>{await signOut(auth);window.location.href='index.html';});
+      loadProfile();
+      loadStats();
+    });
+
+    async function loadProfile(){
+      const ud=await getDoc(doc(db,'users',currentUser.uid));
+      if(ud.exists()){
+        const d=ud.data();
+        document.getElementById('editName').value=d.name||'';
+        document.getElementById('editAge').value=d.age||'';
+        document.getElementById('editWeight').value=d.weight||'';
+        document.getElementById('editHeight').value=d.height||'';
+        document.getElementById('editGender').value=d.gender||'prefer-not';
+        if(d.dailyGoal) document.getElementById('editDailyGoal').value=d.dailyGoal;
+
+        document.getElementById('avatarName').textContent=d.name||'No name';
+        document.getElementById('avatarEmail').textContent=currentUser.email;
+        document.getElementById('bigAvatar').textContent=(d.name||'?')[0].toUpperCase();
+        document.getElementById('avatarGoal').textContent='🎯 '+( d.goal||'Goal not set');
+
+        if(d.goal){
+          selectedGoal=d.goal;
+          document.querySelectorAll('.goal-opt').forEach(el=>{
+            el.classList.toggle('selected',el.getAttribute('onclick').includes(d.goal));
+          });
+        }
+        if(d.weight&&d.height) calcBMI();
+      }
+    }
+
+    async function loadStats(){
+      const q=query(collection(db,'workouts'),where('uid','==',currentUser.uid));
+      const snap=await getDocs(q);
+      const wk=[];snap.forEach(d=>wk.push(d.data()));
+      const dates=[...new Set(wk.map(w=>new Date(w.createdAt).toDateString()))];
+      const totalCals=wk.reduce((s,w)=>s+(parseFloat(w.calories)||0),0);
+      document.getElementById('miniTotal').textContent=wk.length;
+      document.getElementById('miniDays').textContent=dates.length;
+      document.getElementById('miniCals').textContent=Math.round(totalCals);
+      document.getElementById('miniStreak').textContent=calcStreak(wk);
+    }
+
+    function calcStreak(wk){
+      if(!wk.length)return 0;
+      const dates=[...new Set(wk.map(w=>new Date(w.createdAt).toDateString()))];
+      let s=0,cur=new Date();
+      for(let i=0;i<30;i++){if(dates.includes(cur.toDateString())){s++;cur.setDate(cur.getDate()-1);}else break;}
+      return s;
+    }
+
+    window.calcBMI=()=>{
+      const w=parseFloat(document.getElementById('editWeight').value);
+      const h=parseFloat(document.getElementById('editHeight').value);
+      if(!w||!h)return;
+      const bmi=(w/((h/100)**2)).toFixed(1);
+      let cat,color;
+      if(bmi<18.5){cat='Underweight';color='#00f5ff';}
+      else if(bmi<25){cat='Normal ✅';color='#00e676';}
+      else if(bmi<30){cat='Overweight ⚠️';color='#ffd700';}
+      else{cat='Obese';color='#ff1744';}
+      const pct=Math.min(((bmi-10)/30)*100,100);
+      document.getElementById('bmiDisplay').innerHTML=`
+        <div class="bmi-num" style="color:${color}">${bmi}</div>
+        <div class="bmi-label">${cat}</div>
+        <div class="bmi-bar-wrap">
+          <div class="bmi-bar">
+            <div class="bmi-marker" style="left:${pct}%"></div>
+          </div>
+          <div class="bmi-labels">
+            <span>Underweight</span><span>Normal</span><span>Overweight</span><span>Obese</span>
+          </div>
+        </div>
+        <p style="font-size:0.78rem;color:var(--muted);margin-top:8px">BMI = weight(kg) / height(m)²</p>
+      `;
+    }
+
+    window.selectGoal=(el,goal)=>{
+      document.querySelectorAll('.goal-opt').forEach(e=>e.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedGoal=goal;
+    }
+
+    window.saveProfile=async()=>{
+      const name=document.getElementById('editName').value;
+      const age=document.getElementById('editAge').value;
+      const weight=document.getElementById('editWeight').value;
+      const height=document.getElementById('editHeight').value;
+      const gender=document.getElementById('editGender').value;
+      const dailyGoal=document.getElementById('editDailyGoal').value;
+
+      await setDoc(doc(db,'users',currentUser.uid),{
+        name,age,weight,height,gender,dailyGoal,
+        goal:selectedGoal,
+        email:currentUser.email,
+        uid:currentUser.uid,
+        updatedAt:new Date().toISOString()
+      },{merge:true});
+
+      document.getElementById('avatarName').textContent=name||'No name';
+      document.getElementById('bigAvatar').textContent=(name||'?')[0].toUpperCase();
+      document.getElementById('avatarGoal').textContent='🎯 '+selectedGoal;
+      document.getElementById('sidebarName').textContent=name;
+
+      const toast=document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(()=>toast.classList.remove('show'),2500);
+      if(weight&&height) calcBMI();
+    }
+  </script>
+</body>
+</html>

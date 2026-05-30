@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitTrack - Workouts</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script type="module">
+    import { sidebarCSS, renderSidebar } from './js/sidebar.js';
+    const style = document.createElement('style');
+    style.textContent = sidebarCSS + `
+      .filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+      .filter-btn{padding:8px 18px;border-radius:20px;border:1px solid #ffffff15;background:var(--card);color:var(--muted);cursor:pointer;font-size:0.8rem;font-family:'Poppins',sans-serif;transition:0.3s;}
+      .filter-btn:hover,.filter-btn.active{background:var(--primary);color:white;border-color:var(--primary);}
+      .search-bar{display:flex;gap:12px;margin-bottom:20px;}
+      .search-input{flex:1;padding:11px 16px;background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:0.88rem;font-family:'Poppins',sans-serif;outline:none;}
+      .search-input:focus{border-color:var(--primary);}
+      .workout-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;}
+      .wk-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;transition:0.3s;position:relative;overflow:hidden;}
+      .wk-card:hover{border-color:#7b2fff30;transform:translateY(-3px);}
+      .wk-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--primary),var(--cyan));}
+      .wk-card h4{font-size:1rem;font-weight:600;margin-bottom:6px;color:white;}
+      .wk-card .wk-meta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;}
+      .wk-tag{font-size:0.72rem;padding:3px 10px;border-radius:20px;background:#7b2fff15;color:var(--primary);}
+      .wk-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
+      .wk-stat{background:#0a0a0f;border-radius:8px;padding:8px;text-align:center;}
+      .wk-stat .sv{font-size:0.95rem;font-weight:700;color:white;}
+      .wk-stat .sl{font-size:0.65rem;color:var(--muted);text-transform:uppercase;}
+      .wk-date{font-size:0.72rem;color:var(--muted);margin-top:10px;}
+      .wk-actions{display:flex;justify-content:flex-end;margin-top:10px;}
+      .empty-state{text-align:center;padding:60px 20px;}
+      .empty-state i{font-size:3rem;color:var(--muted);margin-bottom:16px;display:block;}
+      .empty-state h3{color:var(--text);margin-bottom:8px;}
+      .empty-state p{color:var(--muted);font-size:0.85rem;}
+      .summary-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+      .sum-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;}
+      .sum-card .sv{font-size:1.5rem;font-weight:700;color:var(--primary);}
+      .sum-card .sl{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
+    `;
+    document.head.appendChild(style);
+    renderSidebar('workout');
+  </script>
+</head>
+<body>
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main">
+    <div class="page-header">
+      <h1>My <span>Workouts</span> 💪</h1>
+      <a href="log-workout.html" class="btn-primary" style="text-decoration:none;padding:9px 20px;font-size:0.85rem">
+        <i class="fas fa-plus"></i> Log New
+      </a>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="summary-row">
+      <div class="sum-card"><div class="sv" id="sumTotal">0</div><div class="sl">Total</div></div>
+      <div class="sum-card"><div class="sv" id="sumWeek">0</div><div class="sl">This Week</div></div>
+      <div class="sum-card"><div class="sv" id="sumCal">0</div><div class="sl">Total Cals 🔥</div></div>
+      <div class="sum-card"><div class="sv" id="sumStreak">0</div><div class="sl">Day Streak 🔥</div></div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="search-bar">
+      <input class="search-input" id="searchInput" placeholder="🔍 Search workouts..." oninput="filterWorkouts()">
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filters">
+      <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn" onclick="setFilter('today',this)">Today</button>
+      <button class="filter-btn" onclick="setFilter('week',this)">This Week</button>
+      <button class="filter-btn" onclick="setFilter('month',this)">This Month</button>
+    </div>
+
+    <!-- WORKOUT GRID -->
+    <div class="workout-grid" id="workoutGrid">
+      <div class="empty-state">
+        <i class="fas fa-dumbbell"></i>
+        <h3>No workouts yet!</h3>
+        <p>Start logging your workouts to see them here.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+    import { getFirestore, collection, getDocs, deleteDoc, doc, query, where, orderBy }
+      from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+    const app = initializeApp({apiKey:"AIzaSyBbiTHI11T3IuorG3y8KDpFoVz_fquru2k",authDomain:"fitness-tracker-98cb7.firebaseapp.com",projectId:"fitness-tracker-98cb7",storageBucket:"fitness-tracker-98cb7.firebasestorage.app",messagingSenderId:"315793095880",appId:"1:315793095880:web:febd7b43a5cf9a588439fd"});
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let currentUser = null;
+    let allWorkouts = [];
+    let currentFilter = 'all';
+
+    onAuthStateChanged(auth, async(user)=>{
+      if(!user){window.location.href='index.html';return;}
+      currentUser=user;
+      document.getElementById('sidebarName').textContent=user.displayName||user.email.split('@')[0];
+      document.getElementById('userInitial').textContent=(user.displayName||user.email)[0].toUpperCase();
+      loadWorkouts();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click',async()=>{
+      await signOut(auth); window.location.href='index.html';
+    });
+
+    async function loadWorkouts(){
+      const q=query(collection(db,'workouts'),where('uid','==',currentUser.uid),orderBy('createdAt','desc'));
+      const snap=await getDocs(q);
+      allWorkouts=[];
+      snap.forEach(d=>allWorkouts.push({id:d.id,...d.data()}));
+      updateSummary();
+      renderWorkouts(allWorkouts);
+    }
+
+    function updateSummary(){
+      const weekAgo=new Date();weekAgo.setDate(weekAgo.getDate()-7);
+      const weekWk=allWorkouts.filter(w=>new Date(w.createdAt)>=weekAgo);
+      const totalCals=allWorkouts.reduce((s,w)=>s+(parseFloat(w.calories)||0),0);
+      document.getElementById('sumTotal').textContent=allWorkouts.length;
+      document.getElementById('sumWeek').textContent=weekWk.length;
+      document.getElementById('sumCal').textContent=Math.round(totalCals);
+      document.getElementById('sumStreak').textContent=calcStreak(allWorkouts);
+    }
+
+    function calcStreak(wk){
+      if(!wk.length)return 0;
+      const dates=[...new Set(wk.map(w=>new Date(w.createdAt).toDateString()))];
+      let s=0,cur=new Date();
+      for(let i=0;i<30;i++){if(dates.includes(cur.toDateString())){s++;cur.setDate(cur.getDate()-1);}else break;}
+      return s;
+    }
+
+    function renderWorkouts(workouts){
+      const grid=document.getElementById('workoutGrid');
+      if(workouts.length===0){
+        grid.innerHTML=`<div class="empty-state">
+          <i class="fas fa-dumbbell"></i>
+          <h3>No workouts found!</h3>
+          <p>Try a different filter or <a href="log-workout.html" style="color:var(--primary)">log a workout</a>.</p>
+        </div>`;
+        return;
+      }
+      grid.innerHTML=workouts.map(w=>`
+        <div class="wk-card">
+          <h4>${w.exercise}</h4>
+          <div class="wk-meta">
+            <span class="wk-tag"><i class="fas fa-calendar"></i> ${new Date(w.createdAt).toLocaleDateString()}</span>
+            ${w.calories>0?`<span class="wk-tag" style="background:#00e67615;color:var(--success)">🔥 ${w.calories} cal</span>`:''}
+          </div>
+          <div class="wk-stats">
+            <div class="wk-stat"><div class="sv">${w.sets}</div><div class="sl">Sets</div></div>
+            <div class="wk-stat"><div class="sv">${w.reps}</div><div class="sl">Reps</div></div>
+            <div class="wk-stat"><div class="sv">${w.weight>0?w.weight+'kg':'—'}</div><div class="sl">Weight</div></div>
+          </div>
+          ${w.duration>0?`<div class="wk-date"><i class="fas fa-clock"></i> ${w.duration} min</div>`:''}
+          ${w.notes?`<div class="wk-date"><i class="fas fa-sticky-note"></i> ${w.notes}</div>`:''}
+          <div class="wk-actions">
+            <button class="del-btn" onclick="delW('${w.id}')"><i class="fas fa-trash"></i> Delete</button>
+          </div>
+        </div>`).join('');
+    }
+
+    window.setFilter=(filter,btn)=>{
+      currentFilter=filter;
+      document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      filterWorkouts();
+    }
+
+    window.filterWorkouts=()=>{
+      const search=document.getElementById('searchInput').value.toLowerCase();
+      const today=new Date().toDateString();
+      const weekAgo=new Date();weekAgo.setDate(weekAgo.getDate()-7);
+      const monthAgo=new Date();monthAgo.setDate(monthAgo.getDate()-30);
+
+      let filtered=allWorkouts.filter(w=>{
+        const matchSearch=!search||w.exercise.toLowerCase().includes(search);
+        let matchFilter=true;
+        if(currentFilter==='today') matchFilter=new Date(w.createdAt).toDateString()===today;
+        else if(currentFilter==='week') matchFilter=new Date(w.createdAt)>=weekAgo;
+        else if(currentFilter==='month') matchFilter=new Date(w.createdAt)>=monthAgo;
+        return matchSearch&&matchFilter;
+      });
+      renderWorkouts(filtered);
+    }
+
+    window.delW=async(id)=>{
+      if(!confirm('Delete this workout?'))return;
+      await deleteDoc(doc(db,'workouts',id));
+      allWorkouts=allWorkouts.filter(w=>w.id!==id);
+      updateSummary();
+      filterWorkouts();
+    }
+  </script>
+</body>
+</html>

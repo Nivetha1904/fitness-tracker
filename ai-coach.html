@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitTrack - AI Coach</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script type="module">
+    import { sidebarCSS, renderSidebar } from './js/sidebar.js';
+    const style = document.createElement('style');
+    style.textContent = sidebarCSS + `
+      .ai-grid{display:grid;grid-template-columns:1fr 340px;gap:20px;height:calc(100vh - 140px);}
+      .chat-card{background:var(--card);border:1px solid var(--border);border-radius:20px;display:flex;flex-direction:column;overflow:hidden;}
+      .chat-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;}
+      .ai-avatar-big{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;}
+      .ai-info h3{font-size:1rem;font-weight:600;color:white;}
+      .ai-info p{font-size:0.75rem;color:var(--success);}
+      .online-dot{width:8px;height:8px;background:var(--success);border-radius:50%;display:inline-block;margin-right:5px;animation:blink 2s infinite;}
+      @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+      .chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;}
+      .msg{max-width:75%;padding:12px 16px;border-radius:14px;font-size:0.85rem;line-height:1.6;}
+      .msg.ai{background:var(--card2);color:var(--text);border-bottom-left-radius:4px;align-self:flex-start;border:1px solid var(--border);}
+      .msg.user{background:var(--primary);color:white;border-bottom-right-radius:4px;align-self:flex-end;}
+      .msg.loading{background:var(--card2);border:1px solid var(--border);align-self:flex-start;}
+      .typing{display:flex;gap:4px;align-items:center;padding:4px 0;}
+      .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:bounce 1.2s infinite;}
+      .dot:nth-child(2){animation-delay:0.2s;}
+      .dot:nth-child(3){animation-delay:0.4s;}
+      @keyframes bounce{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-6px);}}
+      .msg-time{font-size:0.65rem;color:var(--muted);margin-top:4px;opacity:0.7;}
+      .chat-input{padding:16px 20px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;}
+      .input-wrap{flex:1;background:#0a0a0f;border:1px solid #ffffff15;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px;transition:0.3s;}
+      .input-wrap:focus-within{border-color:var(--primary);}
+      .chat-textarea{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:0.88rem;font-family:'Poppins',sans-serif;resize:none;max-height:100px;}
+      .send-btn{width:44px;height:44px;background:var(--primary);border:none;border-radius:10px;color:white;cursor:pointer;font-size:1rem;transition:0.3s;flex-shrink:0;}
+      .send-btn:hover{background:var(--primary-light);transform:translateY(-2px);}
+      .send-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+
+      /* RIGHT PANEL */
+      .right-panel{display:flex;flex-direction:column;gap:16px;overflow-y:auto;}
+      .quick-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;}
+      .quick-card h3{font-size:0.88rem;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+      .quick-card h3 i{color:var(--primary);}
+      .quick-btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+      .q-btn{background:#0a0a0f;border:1px solid #ffffff10;border-radius:8px;padding:10px;text-align:left;cursor:pointer;transition:0.3s;font-size:0.75rem;color:var(--muted);font-family:'Poppins',sans-serif;line-height:1.4;}
+      .q-btn:hover{border-color:var(--primary);color:var(--primary);background:#7b2fff08;}
+      .q-btn i{display:block;font-size:1rem;margin-bottom:4px;color:var(--primary);}
+      .topic-btn{width:100%;background:#0a0a0f;border:1px solid #ffffff10;border-radius:8px;padding:10px 14px;text-align:left;cursor:pointer;transition:0.3s;font-size:0.8rem;color:var(--muted);font-family:'Poppins',sans-serif;margin-bottom:8px;display:flex;align-items:center;gap:10px;}
+      .topic-btn:hover{border-color:var(--primary);color:var(--text);background:#7b2fff08;}
+      .topic-btn i{color:var(--primary);width:16px;}
+      .stat-row-mini{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+      .stat-mini{background:#0a0a0f;border-radius:8px;padding:10px;text-align:center;}
+      .stat-mini .sv{font-size:1.1rem;font-weight:700;color:var(--primary);}
+      .stat-mini .sl{font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+    `;
+    document.head.appendChild(style);
+    renderSidebar('ai');
+  </script>
+</head>
+<body>
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main">
+    <div class="page-header">
+      <h1>AI Fitness <span>Coach</span> 🤖</h1>
+      <span style="font-size:0.82rem;color:var(--muted)">Powered by Claude AI</span>
+    </div>
+
+    <div class="ai-grid">
+      <!-- CHAT -->
+      <div class="chat-card">
+        <div class="chat-header">
+          <div class="ai-avatar-big">🤖</div>
+          <div class="ai-info">
+            <h3>FitCoach AI</h3>
+            <p><span class="online-dot"></span>Online • Ready to help</p>
+          </div>
+          <button onclick="clearChat()" style="margin-left:auto;background:none;border:1px solid #ffffff15;color:var(--muted);padding:6px 14px;border-radius:8px;cursor:pointer;font-size:0.75rem;font-family:'Poppins',sans-serif;transition:0.3s" onmouseover="this.style.borderColor='var(--danger)';this.style.color='var(--danger)'" onmouseout="this.style.borderColor='#ffffff15';this.style.color='var(--muted)'">
+            Clear Chat
+          </button>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg ai">
+            👋 Hey! I'm your personal AI fitness coach powered by Claude AI!
+            <div class="msg-time">Just now</div>
+          </div>
+          <div class="msg ai">
+            I can help you with:
+            <br>💪 Workout plans & exercises
+            <br>🥗 Nutrition & diet advice
+            <br>📊 Progress analysis
+            <br>🧘 Recovery & rest tips
+            <br><br>What would you like to work on today?
+            <div class="msg-time">Just now</div>
+          </div>
+        </div>
+
+        <div class="chat-input">
+          <div class="input-wrap">
+            <textarea class="chat-textarea" id="chatInput" placeholder="Ask your coach anything..." rows="1"
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"
+              oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+          </div>
+          <button class="send-btn" id="sendBtn" onclick="sendMsg()">
+            <i class="fas fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div class="right-panel">
+
+        <!-- QUICK QUESTIONS -->
+        <div class="quick-card">
+          <h3><i class="fas fa-bolt"></i> Quick Questions</h3>
+          <div class="quick-btn-grid">
+            <button class="q-btn" onclick="askQuick('Give me a 30-minute home workout plan')">
+              <i class="fas fa-home"></i>Home Workout
+            </button>
+            <button class="q-btn" onclick="askQuick('What should I eat before a workout?')">
+              <i class="fas fa-apple-alt"></i>Pre-workout Meal
+            </button>
+            <button class="q-btn" onclick="askQuick('How do I build muscle faster?')">
+              <i class="fas fa-dumbbell"></i>Build Muscle
+            </button>
+            <button class="q-btn" onclick="askQuick('Best exercises to lose belly fat?')">
+              <i class="fas fa-fire"></i>Lose Fat
+            </button>
+            <button class="q-btn" onclick="askQuick('How many rest days per week do I need?')">
+              <i class="fas fa-bed"></i>Rest & Recovery
+            </button>
+            <button class="q-btn" onclick="askQuick('Give me a beginner gym routine')">
+              <i class="fas fa-star"></i>Beginner Plan
+            </button>
+          </div>
+        </div>
+
+        <!-- TOPICS -->
+        <div class="quick-card">
+          <h3><i class="fas fa-list"></i> Explore Topics</h3>
+          <button class="topic-btn" onclick="askQuick('Explain progressive overload and how to apply it')">
+            <i class="fas fa-chart-line"></i>Progressive Overload
+          </button>
+          <button class="topic-btn" onclick="askQuick('What is the best protein intake for muscle gain?')">
+            <i class="fas fa-egg"></i>Protein & Nutrition
+          </button>
+          <button class="topic-btn" onclick="askQuick('How to improve flexibility and mobility?')">
+            <i class="fas fa-child"></i>Flexibility & Mobility
+          </button>
+          <button class="topic-btn" onclick="askQuick('How to prevent workout injuries?')">
+            <i class="fas fa-shield-alt"></i>Injury Prevention
+          </button>
+          <button class="topic-btn" onclick="askQuick('What supplements are worth taking?')">
+            <i class="fas fa-capsules"></i>Supplements Guide
+          </button>
+          <button class="topic-btn" onclick="askQuick('How does sleep affect muscle growth and recovery?')">
+            <i class="fas fa-moon"></i>Sleep & Recovery
+          </button>
+        </div>
+
+        <!-- MY STATS -->
+        <div class="quick-card">
+          <h3><i class="fas fa-chart-bar"></i> My Stats</h3>
+          <div class="stat-row-mini">
+            <div class="stat-mini"><div class="sv" id="aiTotal">0</div><div class="sl">Workouts</div></div>
+            <div class="stat-mini"><div class="sv" id="aiStreak">0</div><div class="sl">Streak 🔥</div></div>
+            <div class="stat-mini"><div class="sv" id="aiCals">0</div><div class="sl">Calories</div></div>
+            <div class="stat-mini"><div class="sv" id="aiWeek">0</div><div class="sl">This Week</div></div>
+          </div>
+          <button class="topic-btn" style="margin-top:12px;margin-bottom:0" onclick="askWithStats()">
+            <i class="fas fa-robot"></i>Analyze My Progress
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+    import { getFirestore, collection, getDocs, query, where, orderBy }
+      from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+    const app = initializeApp({apiKey:"AIzaSyBbiTHI11T3IuorG3y8KDpFoVz_fquru2k",authDomain:"fitness-tracker-98cb7.firebaseapp.com",projectId:"fitness-tracker-98cb7",storageBucket:"fitness-tracker-98cb7.firebasestorage.app",messagingSenderId:"315793095880",appId:"1:315793095880:web:febd7b43a5cf9a588439fd"});
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let currentUser = null;
+    let chatHistory = [];
+    let userStats = {};
+
+    onAuthStateChanged(auth, async(user)=>{
+      if(!user){window.location.href='index.html';return;}
+      currentUser=user;
+      document.getElementById('sidebarName').textContent=user.displayName||user.email.split('@')[0];
+      document.getElementById('userInitial').textContent=(user.displayName||user.email)[0].toUpperCase();
+      document.getElementById('logoutBtn').addEventListener('click',async()=>{await signOut(auth);window.location.href='index.html';});
+      loadStats();
+    });
+
+    async function loadStats(){
+      const q=query(collection(db,'workouts'),where('uid','==',currentUser.uid),orderBy('createdAt','desc'));
+      const snap=await getDocs(q);
+      const wk=[];snap.forEach(d=>wk.push(d.data()));
+      const weekAgo=new Date();weekAgo.setDate(weekAgo.getDate()-7);
+      const weekWk=wk.filter(w=>new Date(w.createdAt)>=weekAgo);
+      const totalCals=wk.reduce((s,w)=>s+(parseFloat(w.calories)||0),0);
+      const streak=calcStreak(wk);
+
+      document.getElementById('aiTotal').textContent=wk.length;
+      document.getElementById('aiStreak').textContent=streak;
+      document.getElementById('aiCals').textContent=Math.round(totalCals);
+      document.getElementById('aiWeek').textContent=weekWk.length;
+
+      userStats={total:wk.length,streak,calories:Math.round(totalCals),thisWeek:weekWk.length,
+        recentExercises:wk.slice(0,5).map(w=>w.exercise).join(', ')};
+    }
+
+    function calcStreak(wk){
+      if(!wk.length)return 0;
+      const dates=[...new Set(wk.map(w=>new Date(w.createdAt).toDateString()))];
+      let s=0,cur=new Date();
+      for(let i=0;i<30;i++){if(dates.includes(cur.toDateString())){s++;cur.setDate(cur.getDate()-1);}else break;}
+      return s;
+    }
+
+    function getTime(){
+      return new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    }
+
+    function addMsg(text,type){
+      const cont=document.getElementById('chatMessages');
+      const div=document.createElement('div');
+      div.className=`msg ${type}`;
+      div.innerHTML=text.replace(/\n/g,'<br>')+'<div class="msg-time">'+getTime()+'</div>';
+      cont.appendChild(div);
+      cont.scrollTop=cont.scrollHeight;
+      return div;
+    }
+
+    function addLoading(){
+      const cont=document.getElementById('chatMessages');
+      const div=document.createElement('div');
+      div.className='msg loading';
+      div.innerHTML='<div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+      cont.appendChild(div);
+      cont.scrollTop=cont.scrollHeight;
+      return div;
+    }
+
+    async function sendToAI(userMsg){
+      chatHistory.push({role:'user',content:userMsg});
+      const loadEl=addLoading();
+      document.getElementById('sendBtn').disabled=true;
+
+      try{
+        const res=await fetch('https://api.anthropic.com/v1/messages',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({
+            model:'claude-sonnet-4-20250514',
+            max_tokens:1000,
+            system:`You are FitCoach AI, an expert personal fitness coach. Be motivating, practical, and concise. Use emojis appropriately. Format responses clearly with line breaks. Give specific, actionable advice. The user's fitness stats: Total workouts: ${userStats.total||0}, Current streak: ${userStats.streak||0} days, Calories burned: ${userStats.calories||0}, This week: ${userStats.thisWeek||0} workouts, Recent exercises: ${userStats.recentExercises||'None yet'}.`,
+            messages:chatHistory
+          })
+        });
+        const data=await res.json();
+        const reply=data.content[0].text;
+        loadEl.remove();
+        chatHistory.push({role:'assistant',content:reply});
+        addMsg(reply,'ai');
+      } catch(e){
+        loadEl.remove();
+        const fallbacks=[
+          "Great question! Focus on compound movements like squats, deadlifts, and bench press for maximum results. Consistency is key! 💪",
+          "Remember: progressive overload is the key to growth. Increase weight or reps each week! 📈",
+          "Rest and recovery are just as important as training. Make sure you're sleeping 7-9 hours! 😴",
+          "Stay hydrated! Drink at least 2-3 liters of water daily for optimal performance! 💧"
+        ];
+        addMsg(fallbacks[Math.floor(Math.random()*fallbacks.length)],'ai');
+      }
+      document.getElementById('sendBtn').disabled=false;
+    }
+
+    window.sendMsg=async()=>{
+      const input=document.getElementById('chatInput');
+      const msg=input.value.trim();
+      if(!msg)return;
+      input.value='';
+      input.style.height='auto';
+      addMsg(msg,'user');
+      await sendToAI(msg);
+    }
+
+    window.askQuick=async(question)=>{
+      addMsg(question,'user');
+      await sendToAI(question);
+    }
+
+    window.askWithStats=async()=>{
+      const q=`Analyze my fitness progress: I've done ${userStats.total} total workouts, have a ${userStats.streak}-day streak, burned ${userStats.calories} calories total, and completed ${userStats.thisWeek} workouts this week. Recent exercises: ${userStats.recentExercises||'none'}. Give me personalized advice and what I should focus on next.`;
+      addMsg('Analyze my fitness progress and give me personalized advice!','user');
+      await sendToAI(q);
+    }
+
+    window.clearChat=()=>{
+      chatHistory=[];
+      const cont=document.getElementById('chatMessages');
+      cont.innerHTML=`
+        <div class="msg ai">
+          👋 Chat cleared! I'm ready to help you again. What would you like to know?
+          <div class="msg-time">${getTime()}</div>
+        </div>`;
+    }
+  </script>
+</body>
+</html>
